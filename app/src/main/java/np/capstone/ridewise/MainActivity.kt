@@ -143,22 +143,6 @@ fun RideWiseMainScreen(viewModel: BusViewModel) {
                     color = Color(0xFF1A2DA3),
                     modifier = Modifier.semantics { heading() }
                 )
-
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    label = { Text("Search bus number...") },
-                    modifier = Modifier.fillMaxWidth(),
-                    trailingIcon = {
-                        IconButton(onClick = {
-                            // In a real app, logic would search the current arrival list
-                            Toast.makeText(context, "Searching for $searchQuery...", Toast.LENGTH_SHORT).show()
-                        }) {
-                            Icon(Icons.Default.Search, "Search")
-                        }
-                    },
-                    singleLine = true
-                )
             }
         },
         bottomBar = {
