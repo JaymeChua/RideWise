@@ -74,7 +74,6 @@ class ApiService(private val client: OkHttpClient, private val ltaApiKey: String
         var shouldContinue = true
 
         while (shouldContinue) {
-            // URL must use $skip to get records beyond the first 500 [cite: 138, 140]
             val url = "$ltaBaseUrl/BusStops?\$skip=$skip"
             val request = Request.Builder()
                 .url(url)
