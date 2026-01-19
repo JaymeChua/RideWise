@@ -230,16 +230,39 @@ fun RideWiseMainScreen(viewModel: BusViewModel) {
 
 @Composable
 fun BusArrivalBox(arrival: ArrivalInfo, onClick: (String) -> Unit) {
+    val (displayText, spokenTime) = when {
+        arrival.arrivalTimeMinutes <= 0 -> "Arr" to "Arriving"
+        arrival.arrivalTimeMinutes == 1 -> "1 min" to "1 minute"
+        else -> "${arrival.arrivalTimeMinutes} mins" to "${arrival.arrivalTimeMinutes} minutes"
+    }
+
     Button(
         onClick = { onClick(arrival.serviceNo) },
-        modifier = Modifier.aspectRatio(1f),
-        shape = RoundedCornerShape(8.dp),
+        modifier = Modifier
+            .aspectRatio(1f)
+            .semantics {
+                contentDescription = "Bus ${arrival.serviceNo}, $spokenTime"
+            },
+        shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1A2DA3)),
-        contentPadding = PaddingValues(4.dp)
+        contentPadding = PaddingValues(2.dp)
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text = arrival.serviceNo, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Text(text = if(arrival.arrivalTimeMinutes <= 0) "Arr" else "${arrival.arrivalTimeMinutes}m", fontSize = 11.sp)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = arrival.serviceNo,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold,
+                lineHeight = 24.sp
+            )
+
+            Text(
+                text = displayText,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium
+            )
         }
     }
 }
