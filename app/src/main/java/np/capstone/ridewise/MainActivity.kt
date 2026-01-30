@@ -227,13 +227,23 @@ fun RideWiseMainScreen(viewModel: BusViewModel) {
         }
     }
 }
+private fun formatBusServiceForTalkBack(serviceNo: String): String {
+    return if (serviceNo.length >= 3 && serviceNo.all { it.isDigit() }) {
+        serviceNo.map { it }.joinToString(", ")
+    } else {
+        serviceNo
+    }
+}
 
 @Composable
 fun BusArrivalBox(arrival: ArrivalInfo, onClick: (String) -> Unit) {
+    // Format the bus number for accessibility
+    val formattedServiceNo = formatBusServiceForTalkBack(arrival.serviceNo)
+
     val talkBackDescription = if (arrival.arrivalTimeMinutes <= 0) {
-        "Bus ${arrival.serviceNo} is arriving now"
+        "$formattedServiceNo arriving now"
     } else {
-        "Bus ${arrival.serviceNo} in ${arrival.arrivalTimeMinutes} minutes"
+        "$formattedServiceNo in ${arrival.arrivalTimeMinutes} minutes"
     }
 
     Button(
@@ -242,11 +252,7 @@ fun BusArrivalBox(arrival: ArrivalInfo, onClick: (String) -> Unit) {
             .aspectRatio(1f)
             .clearAndSetSemantics {
                 contentDescription = talkBackDescription
-                onClick(label = "set arrival alert") {
-                    onClick(arrival.serviceNo)
-                    true
-                }
-
+                // ... rest of your semantics
                 role = Role.Button
             },
         shape = RoundedCornerShape(8.dp),
