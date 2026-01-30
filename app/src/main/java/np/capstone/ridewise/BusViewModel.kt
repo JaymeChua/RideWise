@@ -10,6 +10,9 @@ import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.tasks.CancellationTokenSource
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 class BusViewModel(
     private val apiService: ApiService,
@@ -19,32 +22,39 @@ class BusViewModel(
     var uiState by mutableStateOf<BusUiState>(BusUiState.Loading)
         private set
 
+    private var refreshJob: Job? = null
+
     @SuppressLint("MissingPermission")
     fun refreshLocationAndBuses() {
-        uiState = BusUiState.Loading
+        refreshJob?.cancel()
 
-        // Get current GPS coordinates
-        fusedLocationClient.getCurrentLocation(
-            com.google.android.gms.location.Priority.PRIORITY_HIGH_ACCURACY,
-            CancellationTokenSource().token
-        ).addOnSuccessListener { location ->
-            if (location != null) {
-                fetchBuses(location.latitude, location.longitude)
-            } else {
-                uiState = BusUiState.Error("Could not retrieve location. Is GPS on?")
+        refreshJob = viewModelScope.launch {
+            while (isActive) {
+                fusedLocationClient.getCurrentLocation(
+                    com.google.android.gms.location.Priority.PRIORITY_HIGH_ACCURACY,
+                    CancellationTokenSource().token
+                ).addOnSuccessListener { location ->
+                    if (location != null) {
+                        fetchBuses(location.latitude, location.longitude)
+                    } else {
+                        if (uiState !is BusUiState.Success) {
+                            uiState = BusUiState.Error("Could not retrieve location. Is GPS on?")
+                        }
+                    }
+                }
+
+                delay(30_000L)
             }
-        }.addOnFailureListener {
-            uiState = BusUiState.Error("Location permission or GPS error.")
         }
     }
 
     private fun fetchBuses(lat: Double, lon: Double) {
         viewModelScope.launch {
             val result = apiService.getNearestBusStopCodeAndName(lat, lon)
-            uiState = if (result != null) {
-                BusUiState.Success(result)
-            } else {
-                BusUiState.Error("Failed to fetch bus data from LTA.")
+            if (result != null) {
+                uiState = BusUiState.Success(result)
+            } else if (uiState !is BusUiState.Success) {
+                uiState = BusUiState.Error("Failed to fetch bus data.")
             }
         }
     }

@@ -41,18 +41,20 @@ class ApiService(private val client: OkHttpClient, private val ltaApiKey: String
 
         // 4. Transform data into the display model
         arrivalResponse?.let { response ->
-            val arrivals = response.Services.flatMap { service ->
-                listOfNotNull(service.NextBus, service.NextBus2, service.NextBus3)
-                    .filter { it.EstimatedArrival.isNotBlank() }
-                    .map { bus ->
+            val arrivals = response.Services.mapNotNull { service ->
+                service.NextBus?.let { bus ->
+                    if (bus.EstimatedArrival.isNotBlank()) {
                         ArrivalInfo(
                             serviceNo = service.ServiceNo,
                             arrivalTimeMinutes = calculateMinutesToArrival(bus.EstimatedArrival),
                             load = bus.Load ?: "N/A",
                             isWab = bus.Feature == "WAB"
                         )
-                    }
-            }.filter { it.arrivalTimeMinutes >= 0 }.sortedBy { it.arrivalTimeMinutes }
+                    } else null
+                }
+            }
+                .filter { it.arrivalTimeMinutes >= 0 }
+                .sortedBy { it.arrivalTimeMinutes } // Sort so the grid is ordered by arrival time
 
             return@withContext BusStopArrival(
                 busStopCode = stop.BusStopCode,

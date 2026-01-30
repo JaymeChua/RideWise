@@ -238,34 +238,41 @@ fun RideWiseMainScreen(viewModel: BusViewModel) {
         }
     }
 }
+private fun formatBusServiceForTalkBack(serviceNo: String): String {
+    return if (serviceNo.length >= 3 && serviceNo.all { it.isDigit() }) {
+        serviceNo.map { it }.joinToString(", ")
+    } else {
+        serviceNo
+    }
+}
 
 @Composable
 fun BusArrivalBox(arrival: ArrivalInfo, onClick: (String) -> Unit) {
-    val (displayText, spokenTime) = when {
-        arrival.arrivalTimeMinutes <= 0 -> "Arr" to "Arriving"
-        arrival.arrivalTimeMinutes == 1 -> "1 min" to "1 minute"
-        else -> "${arrival.arrivalTimeMinutes} mins" to "${arrival.arrivalTimeMinutes} minutes"
+    val formattedServiceNo = formatBusServiceForTalkBack(arrival.serviceNo)
+
+    val talkBackDescription = if (arrival.arrivalTimeMinutes <= 0) {
+        "$formattedServiceNo arriving now"
+    } else {
+        "$formattedServiceNo in ${arrival.arrivalTimeMinutes} minutes"
     }
-
-    val spokenBusNumber = arrival.serviceNo.map { it }.joinToString(" ")
-
     Button(
         onClick = { onClick(arrival.serviceNo) },
         modifier = Modifier
             .aspectRatio(1f)
-            .semantics {
-                contentDescription = "Bus $spokenBusNumber, $spokenTime"
+            .clearAndSetSemantics {
+                contentDescription = talkBackDescription
+                role = Role.Button
             },
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(8.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1A2DA3)),
         contentPadding = PaddingValues(2.dp)
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(text = arrival.serviceNo, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-            Text(text = displayText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(text = arrival.serviceNo, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(
+                text = if(arrival.arrivalTimeMinutes <= 0) "Arr" else "${arrival.arrivalTimeMinutes}m",
+                fontSize = 11.sp
+            )
         }
     }
 }
