@@ -181,15 +181,28 @@ fun RideWiseMainScreen(viewModel: BusViewModel) {
                 }
                 is BusUiState.Success -> {
                     val data = uiState.data
+                    val digitReader = { text: String -> text.map { it }.joinToString(" ") }
+
                     Column(
-                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).background(Color(0xFFF5F5F5))
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .background(Color(0xFFF5F5F5))
                     ) {
-                        // Real-time Bus Stop Card
                         Card(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp)
+                                .semantics(mergeDescendants = true) {
+
+                                    contentDescription = "Current Bus Stop: ${data.description}. " +
+                                            "Road: ${data.roadName}. " +
+                                            "Stop Code: ${digitReader(data.busStopCode)}"
+                                },
                             elevation = CardDefaults.cardElevation(4.dp)
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
+
                                 Text("Current Bus Stop", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(data.description, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1A2DA3))
@@ -197,9 +210,8 @@ fun RideWiseMainScreen(viewModel: BusViewModel) {
 
                                 Spacer(modifier = Modifier.height(16.dp))
 
-                                // Real-time Bus Arrivals Grid
                                 LazyVerticalGrid(
-                                    columns = GridCells.Fixed(4),
+                                    columns = GridCells.Fixed(3),
                                     modifier = Modifier.heightIn(max = 500.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -213,7 +225,6 @@ fun RideWiseMainScreen(viewModel: BusViewModel) {
                                 }
                             }
                         }
-
                         Text(
                             text = "Data provided by LTA DataMall",
                             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -237,7 +248,6 @@ private fun formatBusServiceForTalkBack(serviceNo: String): String {
 
 @Composable
 fun BusArrivalBox(arrival: ArrivalInfo, onClick: (String) -> Unit) {
-    // Format the bus number for accessibility
     val formattedServiceNo = formatBusServiceForTalkBack(arrival.serviceNo)
 
     val talkBackDescription = if (arrival.arrivalTimeMinutes <= 0) {
@@ -245,19 +255,17 @@ fun BusArrivalBox(arrival: ArrivalInfo, onClick: (String) -> Unit) {
     } else {
         "$formattedServiceNo in ${arrival.arrivalTimeMinutes} minutes"
     }
-
     Button(
         onClick = { onClick(arrival.serviceNo) },
         modifier = Modifier
             .aspectRatio(1f)
             .clearAndSetSemantics {
                 contentDescription = talkBackDescription
-                // ... rest of your semantics
                 role = Role.Button
             },
         shape = RoundedCornerShape(8.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1A2DA3)),
-        contentPadding = PaddingValues(4.dp)
+        contentPadding = PaddingValues(2.dp)
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(text = arrival.serviceNo, fontSize = 16.sp, fontWeight = FontWeight.Bold)
