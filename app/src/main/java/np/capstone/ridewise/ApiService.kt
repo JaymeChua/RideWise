@@ -70,7 +70,7 @@ class ApiService(private val client: OkHttpClient, private val ltaApiKey: String
     /**
      * Loops through LTA BusStops API using $skip until all records are retrieved[cite: 138, 141].
      */
-    private suspend fun fetchAllBusStops(): List<LtaBusStopValue> {
+    suspend fun fetchAllBusStops(): List<LtaBusStopValue> {
         val allStops = mutableListOf<LtaBusStopValue>()
         var skip = 0
         var shouldContinue = true
@@ -137,5 +137,34 @@ class ApiService(private val client: OkHttpClient, private val ltaApiKey: String
                 sin(dLon / 2) * sin(dLon / 2)
         val c = 2 * atan2(sqrt(a), sqrt(1 - a))
         return R * c
+    }
+
+    suspend fun getArrivalsByCode(code: String, description: String, road: String): BusStopArrival? = withContext(Dispatchers.IO) {
+        val arrivalResponse = fetchBusArrivals(code)
+
+        arrivalResponse?.let { response ->
+            val arrivals = response.Services.mapNotNull { service ->
+                // Only take the first arrival (NextBus) to avoid duplicates like (89 Arr, 89 15m)
+                service.NextBus?.let { bus ->
+                    if (bus.EstimatedArrival.isNotBlank()) {
+                        ArrivalInfo(
+                            serviceNo = service.ServiceNo,
+                            arrivalTimeMinutes = calculateMinutesToArrival(bus.EstimatedArrival),
+                            load = bus.Load ?: "N/A",
+                            isWab = bus.Feature == "WAB"
+                        )
+                    } else null
+                }
+            }.filter { it.arrivalTimeMinutes >= 0 }.sortedBy { it.arrivalTimeMinutes }
+
+            return@withContext BusStopArrival(
+                busStopCode = code,
+                roadName = road,
+                description = description,
+                distanceMeters = 0,
+                arrivals = arrivals
+            )
+        }
+        return@withContext null
     }
 }
