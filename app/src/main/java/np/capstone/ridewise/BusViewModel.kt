@@ -8,26 +8,36 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.tasks.CancellationTokenSource
-import kotlinx.coroutines.launch
-import okhttp3.OkHttpClient
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.collectLatest
 
 class BusViewModel(
     private val apiService: ApiService,
-    private val fusedLocationClient: FusedLocationProviderClient
+    private val fusedLocationClient: FusedLocationProviderClient,
+    private val favoriteDao: FavoriteDao // Added for database access
 ) : ViewModel() {
 
     var uiState by mutableStateOf<BusUiState>(BusUiState.Loading)
         private set
 
-    private var refreshJob: Job? = null
+    // Holds current arrival data for the user's favorite bus stops
+    var favoriteArrivals by mutableStateOf<List<BusStopArrival>>(emptyList())
+        private set
 
+    private var refreshJob: Job? = null
+    private var favoriteRefreshJob: Job? = null
+
+    init {
+        // Automatically start observing the database and refreshing favorites
+        startFavoriteUpdates()
+    }
+
+    /**
+     * Logic for your Nearest Bus Stop (Refreshes every 30s)
+     */
     @SuppressLint("MissingPermission")
     fun refreshLocationAndBuses() {
         refreshJob?.cancel()
-
         refreshJob = viewModelScope.launch {
             while (isActive) {
                 fusedLocationClient.getCurrentLocation(
@@ -42,8 +52,7 @@ class BusViewModel(
                         }
                     }
                 }
-
-                delay(30_000L)
+                delay(30_000L) // Your 30s refresh interval
             }
         }
     }
@@ -57,6 +66,49 @@ class BusViewModel(
                 uiState = BusUiState.Error("Failed to fetch bus data.")
             }
         }
+    }
+
+    /**
+     * Logic for Favorite Bus Stops
+     */
+    private fun startFavoriteUpdates() {
+        favoriteRefreshJob?.cancel()
+        favoriteRefreshJob = viewModelScope.launch {
+            // Flow collects whenever the database changes (add/remove heart)
+            favoriteDao.getAll().collectLatest { savedStops ->
+                while (isActive) {
+                    val updatedList = savedStops.mapNotNull { stop ->
+                        apiService.getArrivalsByCode(stop.busStopCode, stop.description, stop.roadName)
+                    }
+                    favoriteArrivals = updatedList
+
+                    // We also refresh favorites every 30s to keep timings fresh
+                    delay(30_000L)
+                }
+            }
+        }
+    }
+
+    fun toggleFavorite(stop: BusStopArrival) {
+        viewModelScope.launch {
+            val entity = FavoriteStop(stop.busStopCode, stop.description, stop.roadName)
+            if (favoriteDao.isFavorite(stop.busStopCode)) {
+                favoriteDao.delete(entity)
+            } else {
+                favoriteDao.insert(entity)
+            }
+        }
+    }
+
+    // Used by UI to determine if heart should be filled (red) or outline (gray)
+    suspend fun isStopFavorite(code: String): Boolean {
+        return favoriteDao.isFavorite(code)
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        refreshJob?.cancel()
+        favoriteRefreshJob?.cancel()
     }
 }
 

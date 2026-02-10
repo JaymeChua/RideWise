@@ -138,4 +138,32 @@ class ApiService(private val client: OkHttpClient, private val ltaApiKey: String
         val c = 2 * atan2(sqrt(a), sqrt(1 - a))
         return R * c
     }
+
+    suspend fun getArrivalsByCode(code: String, description: String, road: String): BusStopArrival? = withContext(Dispatchers.IO) {
+        val arrivalResponse = fetchBusArrivals(code)
+
+        arrivalResponse?.let { response ->
+            val arrivals = response.Services.flatMap { service ->
+                listOfNotNull(service.NextBus, service.NextBus2, service.NextBus3)
+                    .filter { it.EstimatedArrival.isNotBlank() }
+                    .map { bus ->
+                        ArrivalInfo(
+                            serviceNo = service.ServiceNo,
+                            arrivalTimeMinutes = calculateMinutesToArrival(bus.EstimatedArrival),
+                            load = bus.Load ?: "N/A",
+                            isWab = bus.Feature == "WAB"
+                        )
+                    }
+            }.filter { it.arrivalTimeMinutes >= 0 }.sortedBy { it.arrivalTimeMinutes }
+
+            return@withContext BusStopArrival(
+                busStopCode = code,
+                roadName = road,
+                description = description,
+                distanceMeters = 0, // Distance is not relevant for manual favorites
+                arrivals = arrivals
+            )
+        }
+        return@withContext null
+    }
 }
