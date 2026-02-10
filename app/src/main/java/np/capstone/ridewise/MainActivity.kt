@@ -35,6 +35,7 @@ import androidx.core.content.ContextCompat
 import androidx.room.Room
 import com.google.android.gms.location.LocationServices
 import okhttp3.OkHttpClient
+import androidx.compose.material3.Divider
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -189,15 +190,54 @@ fun RideWiseMainScreen(viewModel: BusViewModel) {
                     }
                 }
                 2 -> { // Favorites Tab
-                    val favorites = viewModel.favoriteArrivals
-                    if (favorites.isEmpty()) {
-                        Text("No favorites yet.", modifier = Modifier.align(Alignment.Center))
-                    } else {
-                        LazyColumn(modifier = Modifier.fillMaxSize()) {
-                            items(favorites) { favStop ->
-                                BusStopContent(favStop, viewModel) {
-                                    alertBusNumber = it
-                                    showAlert = true
+                    var searchQuery by remember { mutableStateOf("") }
+
+                    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                        // Search Input
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = {
+                                searchQuery = it
+                                viewModel.searchBusStops(it)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(if (viewModel.isCacheLoading) "Loading Bus Stops..." else "Search Stop Name or Code") },
+                            enabled = !viewModel.isCacheLoading,
+                            leadingIcon = {
+                                if (viewModel.isCacheLoading) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                else Icon(Icons.Default.Search, null)
+                            },
+                            trailingIcon = {
+                                if (searchQuery.isNotEmpty()) {
+                                    IconButton(onClick = {
+                                        searchQuery = ""
+                                        viewModel.searchBusStops("")
+                                    }) { Icon(Icons.Default.Close, null) }
+                                }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            singleLine = true
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        if (searchQuery.isNotEmpty()) {
+                            Text("Search Results", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                            LazyColumn(modifier = Modifier.weight(1f)) {
+                                items(viewModel.searchResults) { stop ->
+                                    SearchResultItem(stop, viewModel)
+                                }
+                            }
+                        } else {
+                            // ... (Keep the "Saved Favorites" display logic here)
+                            Text("Your Favorites", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            if (viewModel.favoriteArrivals.isEmpty()) {
+                                Text("No favorites. Search above to add one.", modifier = Modifier.padding(top = 20.dp))
+                            } else {
+                                LazyColumn {
+                                    items(viewModel.favoriteArrivals) { favStop ->
+                                        BusStopContent(favStop, viewModel) { alertBusNumber = it; showAlert = true }
+                                    }
                                 }
                             }
                         }
@@ -292,4 +332,38 @@ fun BusArrivalBox(arrival: ArrivalInfo, onClick: (String) -> Unit) {
             Text(text = displayText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
         }
     }
+}
+
+@Composable
+fun SearchResultItem(stop: LtaBusStopValue, viewModel: BusViewModel) {
+    var isFav by remember { mutableStateOf(false) }
+
+    // Check database to see if this stop is already a favorite
+    LaunchedEffect(stop.BusStopCode) {
+        isFav = viewModel.isStopFavorite(stop.BusStopCode)
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stop.Description, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text("${stop.BusStopCode} • ${stop.RoadName}", fontSize = 12.sp, color = Color.Gray)
+        }
+        IconButton(onClick = {
+            // Toggling the favorite
+            viewModel.toggleFavorite(BusStopArrival(stop.BusStopCode, stop.RoadName, stop.Description, 0, emptyList()))
+            isFav = !isFav
+        }) {
+            Icon(
+                imageVector = if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                contentDescription = "Favorite",
+                tint = if (isFav) Color.Red else Color.Gray
+            )
+        }
+    }
+    Divider(color = Color.LightGray, thickness = 0.5.dp)
 }

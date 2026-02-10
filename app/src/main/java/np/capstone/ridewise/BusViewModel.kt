@@ -24,12 +24,19 @@ class BusViewModel(
     var favoriteArrivals by mutableStateOf<List<BusStopArrival>>(emptyList())
         private set
 
+    var searchResults by mutableStateOf<List<LtaBusStopValue>>(emptyList())
+    private var allStopsCache: List<LtaBusStopValue> = emptyList()
+    var isCacheLoading by mutableStateOf(true)
     private var refreshJob: Job? = null
-    private var favoriteRefreshJob: Job? = null
+    private var favRefreshJob: Job? = null
 
     init {
         // Automatically start observing the database and refreshing favorites
         startFavoriteUpdates()
+        viewModelScope.launch(Dispatchers.IO) {
+            allStopsCache = apiService.fetchAllBusStops()
+            isCacheLoading = false
+        }
     }
 
     /**
@@ -67,22 +74,31 @@ class BusViewModel(
             }
         }
     }
-
-    /**
-     * Logic for Favorite Bus Stops
-     */
+    // Used by UI to determine if heart should be filled (red) or outline (gray)
+    suspend fun isStopFavorite(code: String): Boolean {
+        return favoriteDao.isFavorite(code)
+    }
+    fun searchBusStops(query: String) {
+        if (query.isEmpty()) {
+            searchResults = emptyList()
+            return
+        }
+        viewModelScope.launch {
+            // Filter the cache. This works even with 1 character.
+            searchResults = allStopsCache.filter {
+                it.BusStopCode.contains(query, ignoreCase = true) ||
+                        it.Description.contains(query, ignoreCase = true)
+            }.take(20) // Limit to top 20 for speed
+        }
+    }
     private fun startFavoriteUpdates() {
-        favoriteRefreshJob?.cancel()
-        favoriteRefreshJob = viewModelScope.launch {
-            // Flow collects whenever the database changes (add/remove heart)
+        favRefreshJob?.cancel()
+        favRefreshJob = viewModelScope.launch {
             favoriteDao.getAll().collectLatest { savedStops ->
                 while (isActive) {
-                    val updatedList = savedStops.mapNotNull { stop ->
+                    favoriteArrivals = savedStops.mapNotNull { stop ->
                         apiService.getArrivalsByCode(stop.busStopCode, stop.description, stop.roadName)
                     }
-                    favoriteArrivals = updatedList
-
-                    // We also refresh favorites every 30s to keep timings fresh
                     delay(30_000L)
                 }
             }
@@ -92,23 +108,9 @@ class BusViewModel(
     fun toggleFavorite(stop: BusStopArrival) {
         viewModelScope.launch {
             val entity = FavoriteStop(stop.busStopCode, stop.description, stop.roadName)
-            if (favoriteDao.isFavorite(stop.busStopCode)) {
-                favoriteDao.delete(entity)
-            } else {
-                favoriteDao.insert(entity)
-            }
+            if (favoriteDao.isFavorite(stop.busStopCode)) favoriteDao.delete(entity)
+            else favoriteDao.insert(entity)
         }
-    }
-
-    // Used by UI to determine if heart should be filled (red) or outline (gray)
-    suspend fun isStopFavorite(code: String): Boolean {
-        return favoriteDao.isFavorite(code)
-    }
-
-    override fun onCleared() {
-        super.onCleared()
-        refreshJob?.cancel()
-        favoriteRefreshJob?.cancel()
     }
 }
 
