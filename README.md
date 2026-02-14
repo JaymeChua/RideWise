@@ -11,7 +11,7 @@ RideWise is an end-to-end assistance tool designed to help visually impaired and
 
 -   **Contextual Triggering:** Unlike standard camera apps, RideWise only prompts the user to scan when a bus is confirmed to be arriving via GPS data, saving battery and reducing user effort.
 
--   **Hybrid AI Vision:** Leverages **YOLOv8** for high-speed object detection and **Gemini 1.5 Flash** for high-reasoning accuracy, solving the trade-off between API rate limits and identification precision.
+-   **Hybrid AI Vision:** Leverages **YOLOv8** for high-speed object detection and **Gemini 2.5 Flash** for high-reasoning accuracy, solving the trade-off between API rate limits and identification precision.
 
 * * * * *
 
@@ -22,18 +22,18 @@ RideWise is an end-to-end assistance tool designed to help visually impaired and
 
 2.  **Contextual Notification:** When a bus status updates to "Arriving," the app triggers a notification for the user to begin a camera scan.
 
-3.  **Hybrid AI Scanning:** * **YOLOv8:** Scans the live feed to detect optical characters on moving vehicles.
+3.  **Hybrid AI Scanning:** **YOLOv8:** Scans the live feed to detect optical characters on moving vehicles.
 
     -   **Gemini:** Once a potential bus is detected, the frame is sent to the Gemini API for high-accuracy verification of the bus number and its spatial position.
 
-4.  **Spatial Audio Feedback:** The system uses **Text-to-Speech (TTS)** to provide directional approach info (e.g., "Bus 147 is approaching on your left").
+4.  **Spatial Audio Feedback:** The system uses **Text-to-Speech (TTS)** to provide directional approach info (e.g., "Bus 147 left").
 
 * * * * *
 
 📈 Key Findings & Evaluation
 ----------------------------
 
--   **Accuracy:** The OCR model achieves a 70% success rate at 5--10 meters, while Gemini identifies bus numbers and positions with 75% reliability.
+-   **Accuracy:** The OCR model achieves a 70% success rate at 5-10 meters, while Gemini identifies bus numbers and positions with 75% reliability.
 
 -   **Latency:** The entire pipeline---from detection to audio feedback---is optimized to roughly 10 seconds, providing ample time for boarding.
 
@@ -110,8 +110,6 @@ ngrok http 8080
 -   **Primary Users:** Individuals with visual impairments or low vision.
 
 -   **Consulting Partner:** **Dialogue in the Dark**, providing essential feedback on UX and TalkBack optimization.
-
--   **Operators:** LTA and bus captains who benefit from more efficient boarding processes.
 
 * * * * *
 
