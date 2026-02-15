@@ -52,21 +52,38 @@ RideWise is an end-to-end assistance tool designed to help visually impaired and
 
 -   **Ngrok:** For tunneling the local backend to the mobile device.
 
--   **LTA DataMall & Gemini API Keys.**
+-   **API Keys.** You will need a Gemini API Key and an LTA DataMall API Key.
 
 ### **1\. Clone the Repository**
 
 Bash
 
 ```
-git clone https://github.com/HaoHaoDoesDev/RideWise.git
+git clone https://github.com/JaymeChua/RideWise.git
 cd RideWise
 
 ```
 
 ### **2\. Backend Setup**
 
-Navigate to the backend directory and install dependencies:
+#### A. Get your Gemini Api Key
+Go to the Google AI Studio.
+https://aistudio.google.com/
+Sign in with your Google Account.
+Click on "Get API key" in the sidebar and create a new key.
+
+#### B. Configure Environment Variables
+Navigate to the backend directory
+Locate the file named .env in the root of the ridewise-backend folder.
+Add your key to the file:
+
+Bash
+```
+GEMINI_API_KEY=insert_your_gemini_api_key_here
+```
+
+#### C. Run the Server
+install dependencies:
 
 Bash
 
@@ -74,7 +91,6 @@ Bash
 cd ridewise-backend
 pip install -r requirements.txt
 python server.py
-
 ```
 
 *The server will start running on `http://localhost:8080`.*
@@ -94,13 +110,32 @@ ngrok http 8080
 
 ### **4\. Frontend Setup (Android)**
 
-1.  Open the project in **Android Studio**.
+#### A. Set the Ngrok URL
+Open the project in **Android Studio**.
+Open BusDetectorActivity.kt
+Locate the SERVER_URL variable at the top of the class.
+Paste your Ngrok URL, ensuring it has /detect-bus at the end:
 
-2.  Locate the configuration file (e.g., `Constants.kt` or `local.properties`) and paste your **Ngrok URL** into the `BASE_URL` field.
+Kotlin
+```
+private val SERVER_URL = "https://xxxx.ngrok-free.app/detect-bus"
+```
 
-3.  Connect an Android device or start an emulator.
+#### B. Get and Set LTA DataMall API Key
+Go to LTA DataMall. 
+https://datamall.lta.gov.sg/content/datamall/en/request-for-api.html
+Request an API key by providing your email and project details.
+Once received, locate your `local.properties` file (or `Constants.kt`)
+Add the key
 
-4.  Click **Run → Run 'app'**.
+Properties
+```
+LTA_DATAMALL_API_KEY="your_lta_datamall_api_key_here"
+```
+
+#### C. Build and Run
+Connect an Android device (physical device recommended for camera testing).
+Click **Run → Run 'app'**.
 
 * * * * *
 
