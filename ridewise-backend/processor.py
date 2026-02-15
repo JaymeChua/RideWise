@@ -5,10 +5,11 @@ import time
 from PIL import Image
 from io import BytesIO
 import json
+from dotenv import load_dotenv
 # Configuration
 
-
-API_KEY = "AIzaSyA9H2liiJCUNlW0fvU7L8Hu-MIvv21-6mM"  # Get from https://aistudio.google.com/app/apikey
+load_dotenv()
+API_KEY = os.getenv("GEMINI_API_KEY")  # Get from https://aistudio.google.com/app/apikey
 genai.configure(api_key=API_KEY)
 import cv2
 import numpy as np

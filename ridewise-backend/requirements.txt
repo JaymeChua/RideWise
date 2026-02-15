@@ -1,1 +1,1 @@
-pip install flask google-generativeai pillow opencv-python ultralytics
+pip install flask google-generativeai pillow opencv-python ultralytics python-dotenv
