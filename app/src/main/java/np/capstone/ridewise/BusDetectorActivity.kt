@@ -53,7 +53,7 @@ class BusDetectorActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private lateinit var vibrator: Vibrator
 
-    private val SERVER_URL = "https://hypernitrogenous-unfussing-shirly.ngrok-free.dev/detect-bus"
+    private val SERVER_URL = "https://your-url.ngrok-free.app/detect-bus"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
